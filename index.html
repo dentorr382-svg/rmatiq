@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Reading & Interactive Quiz Player v4</title>
+  <title>Reading & Interactive Quiz Player v6 (PDF BOW + Detailed Reading)</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#1a73e8">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
@@ -32,7 +32,7 @@
       color: var(--text);
       margin: 0;
       padding: 18px;
-      line-height: 1.6;
+      line-height: 1.65;
     }
     .container {
       max-width: 1000px;
@@ -124,20 +124,31 @@
       flex-wrap: wrap;
       gap: 10px;
       background: #eef4ff;
-      border: 1px dashed #93c5fd;
-      border-radius: 6px;
-      padding: 10px 12px;
+      border: 2px dashed #1a73e8;
+      border-radius: 8px;
+      padding: 12px 14px;
       margin-bottom: 10px;
     }
     .upload-btn-label {
       background: var(--primary);
       color: #fff;
-      padding: 7px 14px;
-      border-radius: 5px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
       cursor: pointer;
       margin: 0;
+    }
+    .pdf-badge {
+      display: inline-block;
+      background: #d93025;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: middle;
     }
     .quiz-config-grid {
       display: grid;
@@ -218,14 +229,20 @@
     .reading-drawer {
       background: #fff;
       border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
       border-radius: 8px;
-      padding: 18px;
+      padding: 22px;
       margin-bottom: 14px;
-      max-height: 480px;
+      max-height: 620px;
       overflow-y: auto;
     }
+    .reading-drawer h2 { color: var(--primary); margin-top: 0; font-size: 1.3rem; border-bottom: 1px solid var(--accent-bg); padding-bottom: 6px; }
+    .reading-drawer h3 { color: #174ea6; margin-top: 18px; font-size: 1.08rem; }
+    .reading-drawer table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92rem; }
+    .reading-drawer th, .reading-drawer td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .reading-drawer th { background: var(--accent-bg); color: #174ea6; }
     .media-panel {
-      margin-top: 14px;
+      margin-bottom: 14px;
       padding: 14px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -233,7 +250,7 @@
     }
     .media-panel svg {
       width: 100%;
-      max-height: 260px;
+      max-height: 240px;
       border-radius: 6px;
       background: #fff;
       border: 1px solid #e2e8f0;
@@ -242,24 +259,6 @@
       font-size: 0.86rem;
       color: #475569;
       margin-top: 6px;
-    }
-    .video-links-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .video-link-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
     }
     .feedback-box {
       margin-top: 12px;
@@ -309,7 +308,7 @@
 </head>
 <body>
 <div class="container">
-  <h1 class="app-title">Reading &amp; Interactive Quiz Player v4 (Detailed + Visuals + 6 Test Types)</h1>
+  <h1 class="app-title">Reading &amp; Interactive Quiz Player v6 (PDF BOW + Detailed Reading)</h1>
 
   <!-- Step 1: API Key -->
   <div class="api-box">
@@ -338,7 +337,7 @@
 
   <!-- Offline Library -->
   <div class="offline-box">
-    <div class="offline-title">Offline Library: Re-Read Saved Lessons, Illustrations &amp; Remix Quizzes Offline</div>
+    <div class="offline-title">Offline Library: Re-Read Saved Detailed Lessons &amp; Remix Quizzes Offline</div>
     <div class="grid-2">
       <div class="form-group" style="margin-bottom:0;">
         <label for="savedPackSelect">Saved Offline Packs (IndexedDB)</label>
@@ -445,7 +444,8 @@
       <label for="basisType">Curriculum Basis</label>
       <select id="basisType" onchange="toggleBasisSection()">
         <option value="topic">Specific Topic / Outline</option>
-        <option value="bow">Uploaded Budget of Work (BOW)</option>
+        <option value="pdf_bow">Upload PDF Budget of Work (PDF BOW)</option>
+        <option value="bow">Uploaded Budget of Work (PDF / DOCX / TXT / CSV / MD)</option>
         <option value="encode_bow">Encoded Standards &amp; Competency</option>
       </select>
     </div>
@@ -457,10 +457,14 @@
 
     <div id="bowSection" class="form-group hidden">
       <div class="upload-strip">
-        <span style="font-size:0.86rem;color:#1e3a8a;">Upload <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, or <code>.md</code></span>
-        <label class="upload-btn-label">Upload BOW <input type="file" id="bowFileUpload" accept=".pdf,.docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)"></label>
+        <span style="font-size:0.9rem;color:#1e3a8a;">
+          <span class="pdf-badge">PDF BOW</span>
+          Select your <strong>PDF</strong> Budget of Work (or <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, <code>.md</code>)
+        </span>
+        <label class="upload-btn-label">Upload PDF / BOW File <input type="file" id="bowFileUpload" accept=".pdf,application/pdf,.docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)"></label>
       </div>
-      <textarea id="bowUploadedText" placeholder="Extracted BOW content appears here..."></textarea>
+      <div id="bowFileStatus" style="font-size:0.85rem;color:#137333;font-weight:600;margin-bottom:6px;"></div>
+      <textarea id="bowUploadedText" placeholder="Extracted PDF / BOW text will appear here automatically..."></textarea>
     </div>
 
     <div id="encodeBowSection" class="hidden">
@@ -505,13 +509,13 @@
     </div>
 
     <button type="button" id="generateBtn" class="btn" onclick="startQuizGeneration()">
-      Generate Detailed Lesson, Visuals, Save Offline &amp; Start Quiz
+      Generate Detailed Reading Material, Save Offline &amp; Start Quiz
     </button>
   </div>
 
   <div id="loaderBox" class="loader-box hidden">
     <div class="spinner"></div>
-    <div id="loaderText">Generating detailed reading material, diagram, video links, and questions...</div>
+    <div id="loaderText">Generating detailed reading material with prerequisites, step-by-step analysis, and multi-situation examples...</div>
   </div>
   <div id="errorBox" class="error-box hidden"></div>
 
@@ -523,14 +527,13 @@
     </div>
 
     <div class="toolbar-row" style="margin-top:0;margin-bottom:10px;">
-      <button type="button" class="btn-secondary action-btn" onclick="toggleReadingDrawer()">Toggle Detailed Reading Material</button>
-      <button type="button" class="action-btn" onclick="toggleMediaDrawer()">Toggle Illustration &amp; Short Videos</button>
+      <button type="button" class="btn-ok action-btn" onclick="toggleReadingDrawer()">Detailed Reading Material</button>
+      <button type="button" class="btn-secondary action-btn" onclick="toggleDiagramDrawer()">Concept Diagram</button>
     </div>
 
-    <div id="readingDrawer" class="reading-drawer hidden"></div>
+    <div id="readingDrawer" class="reading-drawer"></div>
     <div id="mediaDrawer" class="media-panel hidden">
       <div id="diagramContainer"></div>
-      <div id="videoLinksContainer" style="margin-top:12px;"></div>
     </div>
 
     <div id="questionCard" class="ws-card" style="padding:16px;"></div>
@@ -563,7 +566,6 @@
   let questions = [];
   let currentDiagramSvg = "";
   let currentDiagramCaption = "";
-  let currentVideoSuggestions = [];
   let qIndex = 0;
   let score = 0;
   let answered = false;
@@ -590,15 +592,14 @@
     if (!raw.toLowerCase().includes("<svg")) return "";
     const match = raw.match(/<svg[\s\S]*?<\/svg>/i);
     if (!match) return "";
-    let clean = match[0]
+    return match[0]
       .replace(/<script[\s\S]*?<\/script>/gi, "")
-      .replace(/\son\w+\s*=\s*(['"])[\s\S]*? /gi, "")
+      .replace(/\son\w+\s*=\s*(['"])[\s\S]*?/gi, "")
       .replace(/javascript:/gi, "");
-    return clean;
   }
 
   function buildFallbackDiagramSvg(title, steps) {
-    const list = (Array.isArray(steps) && steps.length ? steps : ["Prerequisite", "Core Concept", "Worked Example", "Check"]).slice(0, 4);
+    const list = (Array.isArray(steps) && steps.length ? steps : ["1. Prerequisites", "2. Core Rule", "3. Step-by-Step", "4. Situations"]).slice(0, 4);
     const boxes = list.map((lbl, i) => {
       const x = 30 + i * 225;
       const arrow = i < list.length - 1
@@ -606,7 +607,7 @@
         : "";
       return `
         <rect x="${x}" y="60" width="175" height="70" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2"/>
-        <text x="${x + 87}" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#174ea6">Step ${i + 1}</text>
+        <text x="${x + 87}" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#174ea6">Stage ${i + 1}</text>
         <text x="${x + 87}" y="114" text-anchor="middle" font-size="12" fill="#202124">${escapeHtml(String(lbl).slice(0, 24))}</text>
         ${arrow}
       `;
@@ -614,36 +615,54 @@
     return `<svg viewBox="0 0 940 190" xmlns="http://www.w3.org/2000/svg">
       <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#1a73e8"/></marker></defs>
-      <text x="30" y="32" font-size="16" font-weight="700" fill="#202124">${escapeHtml(title || "Concept Flow Diagram")}</text>
+      <text x="30" y="32" font-size="16" font-weight="700" fill="#202124">${escapeHtml(title || "Lesson Concept Map")}</text>
       ${boxes}
     </svg>`;
   }
 
-  function renderMediaDrawer() {
+  function renderDiagramDrawer() {
     const diagEl = document.getElementById("diagramContainer");
-    const vidEl = document.getElementById("videoLinksContainer");
     const safeSvg = sanitizeSvg(currentDiagramSvg) || buildFallbackDiagramSvg("Lesson Concept Map", []);
-    diagEl.innerHTML = `<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">Lesson Illustration / Diagram</div>${safeSvg}<div class="media-caption">${escapeHtml(currentDiagramCaption || "Visual summary of key concepts and relationships.")}</div>`;
-
-    const links = Array.isArray(currentVideoSuggestions) && currentVideoSuggestions.length
-      ? currentVideoSuggestions
-      : [{ title: "Search short explainer videos on YouTube", query: "educational lesson overview" }];
-
-    vidEl.innerHTML = `<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">Short Video Explainers (Opens YouTube Search)</div>
-      <div class="video-links-list">${links.map(v => {
-        const q = encodeURIComponent(v.query || v.title || "lesson");
-        const href = `https://www.youtube.com/results?search_query=${q}`;
-        return `<div class="video-link-item">
-          <span><strong>${escapeHtml(v.title || "Short Explainer")}</strong>${v.durationHint ? ` <span style="color:#64748b;">(${escapeHtml(v.durationHint)})</span>` : ""}</span>
-          <a class="api-link" href="${href}" target="_blank" rel="noopener noreferrer">Watch Short Video ↗</a>
-        </div>`;
-      }).join("")}</div>`;
+    diagEl.innerHTML = `<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">Lesson Concept Map</div>${safeSvg}<div class="media-caption">${escapeHtml(currentDiagramCaption || "Visual summary of prerequisites, core concepts, and multi-situation examples.")}</div>`;
   }
 
-  function toggleMediaDrawer() {
+  function toggleDiagramDrawer() {
     const drawer = document.getElementById("mediaDrawer");
     drawer.classList.toggle("hidden");
-    if (!drawer.classList.contains("hidden")) renderMediaDrawer();
+    if (!drawer.classList.contains("hidden")) renderDiagramDrawer();
+  }
+
+  function buildDetailedReadingFallback(meta, curriculumBlock) {
+    const focus = String(curriculumBlock || "").replace(/^(Topic|BOW):\s*/i, "").trim() || "the assigned competency";
+    return [
+      `## ${meta.grade} • ${meta.subject} — ${meta.weekNo} (${meta.term})`,
+      `### 1. Prerequisite Knowledge & Readiness Check`,
+      `- Before mastering **${focus}**, review foundational vocabulary, units/rules from earlier grade levels, and how to read problem statements carefully.`,
+      `- Identify what is **given** in a task and what is **asked** before choosing a method.`,
+      `### 2. Core Concept Explanation`,
+      `- This lesson focuses on **${focus}**. Break complex tasks into smaller, verifiable parts rather than guessing from surface keywords.`,
+      `### 3. Step-by-Step Analysis Procedure`,
+      `| Step | Action | Verification Check |`,
+      `| --- | --- | --- |`,
+      `| 1 | Read the prompt and underline key constraints. | Did I note units, conditions, or exceptions? |`,
+      `| 2 | Recall the matching rule, formula, or principle. | Does this rule apply to the given context? |`,
+      `| 3 | Execute one operation or claim at a time. | Is each intermediate result reasonable? |`,
+      `| 4 | Re-check the final answer against the question. | Does it directly answer what was asked? |`,
+      `### 4. Examples Across Different Situations`,
+      `- **Basic / Direct Situation:** Apply the rule directly to a single-step case to confirm mechanics.`,
+      `- **Boundary / Exception Situation:** Test edge cases (zeros, negatives, reversals, or exceptions) where naive shortcuts fail.`,
+      `- **Applied / Real-World Situation:** Translate a classroom or community scenario into structured steps and verify units/meaning.`,
+      `### 5. Common Misconceptions to Avoid`,
+      `- Skipping prerequisite definitions or mixing up similar terms.`,
+      `- Stopping after an intermediate step instead of answering the final question.`
+    ].join("\n");
+  }
+
+  function renderReadingDrawer(markdownText) {
+    const drawer = document.getElementById("readingDrawer");
+    const cleanMd = String(markdownText || "").trim();
+    drawer.innerHTML = window.marked ? marked.parse(cleanMd) : `<pre style="white-space:pre-wrap;">${escapeHtml(cleanMd)}</pre>`;
+    drawer.classList.remove("hidden");
   }
 
   // IndexedDB
@@ -719,12 +738,8 @@
   function applyPackToPlayer(p, customQuestions) {
     currentDiagramSvg = p.diagramSvg || "";
     currentDiagramCaption = p.diagramCaption || "";
-    currentVideoSuggestions = Array.isArray(p.videoSuggestions) ? p.videoSuggestions : [];
-    const drawer = document.getElementById("readingDrawer");
-    drawer.innerHTML = window.marked ? marked.parse(p.readingMarkdown || "") : escapeHtml(p.readingMarkdown || "");
-    drawer.classList.remove("hidden");
-    renderMediaDrawer();
-    document.getElementById("mediaDrawer").classList.remove("hidden");
+    renderReadingDrawer(p.readingMarkdown || buildDetailedReadingFallback(p, ""));
+    renderDiagramDrawer();
     questions = (customQuestions || p.questions || []).slice(0, MAX_QUESTIONS);
     restartPlayer();
   }
@@ -810,7 +825,6 @@
         term: parsed.term || "", weekNo: parsed.weekNo || "", language: parsed.language || "English",
         readingMarkdown: parsed.readingMarkdown || "",
         diagramSvg: parsed.diagramSvg || "", diagramCaption: parsed.diagramCaption || "",
-        videoSuggestions: Array.isArray(parsed.videoSuggestions) ? parsed.videoSuggestions : [],
         questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, MAX_QUESTIONS) : [],
         savedAt: Date.now()
       };
@@ -850,14 +864,15 @@
 
   function toggleBasisSection() {
     const v = document.getElementById("basisType").value;
+    const isBow = (v === "bow" || v === "pdf_bow");
     document.getElementById("topicSection").classList.toggle("hidden", v !== "topic");
-    document.getElementById("bowSection").classList.toggle("hidden", v !== "bow");
+    document.getElementById("bowSection").classList.toggle("hidden", !isBow);
     document.getElementById("encodeBowSection").classList.toggle("hidden", v !== "encode_bow");
   }
   function toggleReadingDrawer() { document.getElementById("readingDrawer").classList.toggle("hidden"); }
 
   async function extractPdfText(arrayBuffer) {
-    if (!window.pdfjsLib) throw new Error("PDF reader library not loaded yet. Check your connection and retry.");
+    if (!window.pdfjsLib) throw new Error("PDF reader library not loaded yet. Check your internet connection and retry.");
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
     const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -868,27 +883,35 @@
       const text = (content.items || []).map(item => item.str || "").join(" ").replace(/\s+/g, " ").trim();
       if (text) pages.push(`--- Page ${p} ---\n${text}`);
     }
-    return pages.join("\n\n").trim();
+    return { text: pages.join("\n\n").trim(), numPages: pdf.numPages };
   }
 
   async function handleBowUpload(input) {
     const file = input.files && input.files[0];
     if (!file) return;
     const box = document.getElementById("bowUploadedText");
+    const statusEl = document.getElementById("bowFileStatus");
     const prevPlaceholder = box.placeholder;
     try {
       box.value = "";
+      statusEl.textContent = `Reading ${file.name}...`;
       box.placeholder = `Extracting text from ${file.name}...`;
       if (/\.pdf$/i.test(file.name)) {
-        const extracted = await extractPdfText(await file.arrayBuffer());
-        box.value = extracted || "[No selectable text found in PDF — if it is a scanned image PDF, paste the text manually.]";
+        const res = await extractPdfText(await file.arrayBuffer());
+        box.value = res.text || "[No selectable text found in PDF — if it is a scanned image PDF, paste the text manually.]";
+        statusEl.textContent = res.text
+          ? `Loaded PDF BOW: ${file.name} (${res.numPages} page(s))`
+          : `PDF loaded (${file.name}), but no selectable text was found.`;
       } else if (/\.docx$/i.test(file.name) && window.mammoth) {
         const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
         box.value = (res.value || "").trim();
+        statusEl.textContent = `Loaded DOCX BOW: ${file.name}`;
       } else {
         box.value = (await file.text()).trim();
+        statusEl.textContent = `Loaded file: ${file.name}`;
       }
     } catch (err) {
+      statusEl.textContent = "";
       alert("File upload failed: " + (err.message || String(err)));
     } finally {
       box.placeholder = prevPlaceholder;
@@ -933,7 +956,7 @@
 
   function getCurriculumBlock() {
     const basis = document.getElementById("basisType").value;
-    if (basis === "bow") return "BOW:\n" + document.getElementById("bowUploadedText").value.trim();
+    if (basis === "bow" || basis === "pdf_bow") return "BOW:\n" + document.getElementById("bowUploadedText").value.trim();
     if (basis === "encode_bow") {
       return [
         "Content Standard: " + document.getElementById("contentStandard").value.trim(),
@@ -958,6 +981,11 @@
     if (!configs.length || totalQuestions < 1) { alert("Select at least one quiz type with 1+ items."); return; }
     if (totalQuestions > MAX_QUESTIONS) { alert("Total questions cannot exceed 50."); return; }
 
+    const readingInstructions = [
+      "Provide a VERY DETAILED, textbook-grade reading material (no videos, no video links).",
+      "Must include: (1) Prerequisite Knowledge & readiness checks, (2) Core Concepts & definitions, (3) Step-by-Step Analysis table/procedure, (4) Worked Examples across multiple situations (basic, boundary/exception, real-world/applied), and (5) Common Misconceptions."
+    ].join(" ");
+
     const payload = {
       action: "generateReadingAndQuiz",
       apiKey,
@@ -965,6 +993,8 @@
       language: document.getElementById("languageSelect").value,
       weekNo: document.getElementById("weekSelect").value,
       subject, grade, curriculumBlock,
+      includeVideos: false,
+      readingInstructions,
       questionCount: totalQuestions,
       quizBreakdown: configs.map(c => ({ type: c.type, count: c.count }))
     };
@@ -990,19 +1020,21 @@
       const qs = Array.isArray(data.questions) ? data.questions.slice(0, MAX_QUESTIONS) : [];
       if (!qs.length) throw new Error("No quiz questions were returned.");
 
+      const readingMd = (data.readingMarkdown && String(data.readingMarkdown).trim().length > 220)
+        ? data.readingMarkdown
+        : buildDetailedReadingFallback({ grade, subject, weekNo: payload.weekNo, term: payload.term }, curriculumBlock);
+
       const pack = {
         id: `pack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         grade, subject, term: payload.term, weekNo: payload.weekNo, language: payload.language,
-        readingMarkdown: data.readingMarkdown || "",
+        readingMarkdown: readingMd,
         diagramSvg: data.diagramSvg || "",
         diagramCaption: data.diagramCaption || "",
-        videoSuggestions: Array.isArray(data.videoSuggestions) ? data.videoSuggestions : [],
         questions: qs,
         savedAt: Date.now()
       };
       try { await savePackToDb(pack); await refreshSavedPacksUI(pack.id); } catch (_) {}
       applyPackToPlayer(pack, qs);
-      document.getElementById("readingDrawer").classList.add("hidden");
     } catch (err) {
       errBox.textContent = "Error: " + (err.message || String(err));
       errBox.classList.remove("hidden");
