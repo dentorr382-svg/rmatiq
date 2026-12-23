@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1a73e8">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.11.0/mammoth.browser.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
   <style>
     :root {
       --primary: #1a73e8;
@@ -456,8 +457,8 @@
 
     <div id="bowSection" class="form-group hidden">
       <div class="upload-strip">
-        <span style="font-size:0.86rem;color:#1e3a8a;">Upload <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, or <code>.md</code></span>
-        <label class="upload-btn-label">Upload BOW <input type="file" id="bowFileUpload" accept=".docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)"></label>
+        <span style="font-size:0.86rem;color:#1e3a8a;">Upload <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, or <code>.md</code></span>
+        <label class="upload-btn-label">Upload BOW <input type="file" id="bowFileUpload" accept=".pdf,.docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)"></label>
       </div>
       <textarea id="bowUploadedText" placeholder="Extracted BOW content appears here..."></textarea>
     </div>
@@ -855,15 +856,44 @@
   }
   function toggleReadingDrawer() { document.getElementById("readingDrawer").classList.toggle("hidden"); }
 
+  async function extractPdfText(arrayBuffer) {
+    if (!window.pdfjsLib) throw new Error("PDF reader library not loaded yet. Check your connection and retry.");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const pages = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const text = (content.items || []).map(item => item.str || "").join(" ").replace(/\s+/g, " ").trim();
+      if (text) pages.push(`--- Page ${p} ---\n${text}`);
+    }
+    return pages.join("\n\n").trim();
+  }
+
   async function handleBowUpload(input) {
     const file = input.files && input.files[0];
     if (!file) return;
     const box = document.getElementById("bowUploadedText");
-    if (/\.docx$/i.test(file.name) && window.mammoth) {
-      const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      box.value = (res.value || "").trim();
-    } else { box.value = (await file.text()).trim(); }
-    input.value = "";
+    const prevPlaceholder = box.placeholder;
+    try {
+      box.value = "";
+      box.placeholder = `Extracting text from ${file.name}...`;
+      if (/\.pdf$/i.test(file.name)) {
+        const extracted = await extractPdfText(await file.arrayBuffer());
+        box.value = extracted || "[No selectable text found in PDF — if it is a scanned image PDF, paste the text manually.]";
+      } else if (/\.docx$/i.test(file.name) && window.mammoth) {
+        const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        box.value = (res.value || "").trim();
+      } else {
+        box.value = (await file.text()).trim();
+      }
+    } catch (err) {
+      alert("File upload failed: " + (err.message || String(err)));
+    } finally {
+      box.placeholder = prevPlaceholder;
+      input.value = "";
+    }
   }
 
   function getQuizTypeConfigs() {
