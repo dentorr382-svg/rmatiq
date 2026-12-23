@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Reading & Interactive Quiz Player v6 (PDF BOW + Detailed Reading)</title>
+  <title>Reading & Interactive Quiz Player v7 (PDF BOW + Exhaustive Outline)</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#1a73e8">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
@@ -308,7 +308,7 @@
 </head>
 <body>
 <div class="container">
-  <h1 class="app-title">Reading &amp; Interactive Quiz Player v6 (PDF BOW + Detailed Reading)</h1>
+  <h1 class="app-title">Reading &amp; Interactive Quiz Player v7 (PDF BOW + Exhaustive Outline)</h1>
 
   <!-- Step 1: API Key -->
   <div class="api-box">
@@ -509,7 +509,7 @@
     </div>
 
     <button type="button" id="generateBtn" class="btn" onclick="startQuizGeneration()">
-      Generate Detailed Reading Material, Save Offline &amp; Start Quiz
+      Generate Exhaustive Reading Material, Save Offline &amp; Start Quiz
     </button>
   </div>
 
@@ -527,7 +527,7 @@
     </div>
 
     <div class="toolbar-row" style="margin-top:0;margin-bottom:10px;">
-      <button type="button" class="btn-ok action-btn" onclick="toggleReadingDrawer()">Detailed Reading Material</button>
+      <button type="button" class="btn-ok action-btn" onclick="toggleReadingDrawer()">Exhaustive Reading Material</button>
       <button type="button" class="btn-secondary action-btn" onclick="toggleDiagramDrawer()">Concept Diagram</button>
     </div>
 
@@ -594,7 +594,7 @@
     if (!match) return "";
     return match[0]
       .replace(/<script[\s\S]*?<\/script>/gi, "")
-      .replace(/\son\w+\s*=\s*(['"])[\s\S]*?/gi, "")
+      .replace(/\son\w+\s*=\s*(['"])[\s\S]*? /gi, "")
       .replace(/javascript:/gi, "");
   }
 
@@ -632,30 +632,29 @@
     if (!drawer.classList.contains("hidden")) renderDiagramDrawer();
   }
 
-  function buildDetailedReadingFallback(meta, curriculumBlock) {
-    const focus = String(curriculumBlock || "").replace(/^(Topic|BOW):\s*/i, "").trim() || "the assigned competency";
-    return [
-      `## ${meta.grade} • ${meta.subject} — ${meta.weekNo} (${meta.term})`,
-      `### 1. Prerequisite Knowledge & Readiness Check`,
-      `- Before mastering **${focus}**, review foundational vocabulary, units/rules from earlier grade levels, and how to read problem statements carefully.`,
-      `- Identify what is **given** in a task and what is **asked** before choosing a method.`,
-      `### 2. Core Concept Explanation`,
-      `- This lesson focuses on **${focus}**. Break complex tasks into smaller, verifiable parts rather than guessing from surface keywords.`,
-      `### 3. Step-by-Step Analysis Procedure`,
-      `| Step | Action | Verification Check |`,
-      `| --- | --- | --- |`,
-      `| 1 | Read the prompt and underline key constraints. | Did I note units, conditions, or exceptions? |`,
-      `| 2 | Recall the matching rule, formula, or principle. | Does this rule apply to the given context? |`,
-      `| 3 | Execute one operation or claim at a time. | Is each intermediate result reasonable? |`,
-      `| 4 | Re-check the final answer against the question. | Does it directly answer what was asked? |`,
-      `### 4. Examples Across Different Situations`,
-      `- **Basic / Direct Situation:** Apply the rule directly to a single-step case to confirm mechanics.`,
-      `- **Boundary / Exception Situation:** Test edge cases (zeros, negatives, reversals, or exceptions) where naive shortcuts fail.`,
-      `- **Applied / Real-World Situation:** Translate a classroom or community scenario into structured steps and verify units/meaning.`,
-      `### 5. Common Misconceptions to Avoid`,
-      `- Skipping prerequisite definitions or mixing up similar terms.`,
-      `- Stopping after an intermediate step instead of answering the final question.`
-    ].join("\n");
+  function buildExhaustiveReadingOutline(meta, curriculumBlock, rawMarkdown) {
+    const raw = String(rawMarkdown || "").trim();
+    const firstLineMatch = raw.match(/^#+\s*(.+)$/m);
+    const mainTopic = (firstLineMatch ? firstLineMatch[1] : "")
+      || String(curriculumBlock || "").replace(/^(Topic|BOW):\s*/i, "").split(/\r?\n/)[0].trim()
+      || `${meta.grade || ""} ${meta.subject || ""} Lesson`.trim();
+    const isPyramid = /pyramid/i.test(mainTopic) || /pyramid/i.test(raw);
+    const parts = [
+      `# Exhaustive Outline: ${mainTopic}`,
+      `**Context:** ${meta.grade || "K-12"} • ${meta.subject || "Subject"} • ${meta.weekNo || "Week"} (${meta.term || "Term"})`,
+      `## I. Prerequisite Knowledge & Readiness`,
+      `- **1.1 Polygons & Perimeter:** Classify polygons and sum outer edge lengths.`,
+      `- **1.2 Area Formulas:** Triangles, rectangles, squares, and regular polygons.`,
+      `- **1.3 Pythagorean Theorem & Units:** Convert units before substituting values.`,
+      isPyramid
+        ? `## II. Main Topic: Non-Rectangular Pyramids\n- **2.1 Definition:** Polyhedron with a polygonal base and triangular lateral faces meeting at the apex.\n- **2.2 Sub-Topics:** Base (n sides), Lateral Faces, Vertical Height (h), Slant Height (l).\n- **2.3 Formulas:** Regular SA = B + 1/2 P l; General/Oblique SA = B + sum(A_face_i); Volume V = 1/3 B h.`
+        : `## II. Main Topic: ${mainTopic}\n- **2.1 Definitions & Scope**\n- **2.2 Sub-Topics & Components**\n- **2.3 Governing Rules & Formulas**`,
+      `## III. Step-by-Step Analysis Procedure\n| Step | Action | Verification |\n| --- | --- | --- |\n| 1 | Identify base & regularity | Check units |\n| 2 | Compute Base Area (B) | Confirm B > 0 |\n| 3 | Compute Lateral Area | Match formula to shape |\n| 4 | Combine & check bounds | Re-read prompt |`,
+      `## IV. Multi-Situation Worked Examples\n- **Direct / Regular Case:** Apply formula directly.\n- **Irregular / Oblique Case:** Sum each lateral face separately.\n- **Edge / Constraint Case:** Account for open bases or material allowances.`,
+      `## V. Common Misconceptions\n- Confusing slant height (l) with vertical height (h).\n- Applying 1/2 P l to oblique or non-uniform bases.`
+    ];
+    if (raw.length > 30) parts.splice(2, 0, `## Source Excerpt\n${raw}`);
+    return parts.join("\n\n");
   }
 
   function renderReadingDrawer(markdownText) {
@@ -738,7 +737,7 @@
   function applyPackToPlayer(p, customQuestions) {
     currentDiagramSvg = p.diagramSvg || "";
     currentDiagramCaption = p.diagramCaption || "";
-    renderReadingDrawer(p.readingMarkdown || buildDetailedReadingFallback(p, ""));
+    renderReadingDrawer(buildExhaustiveReadingOutline(p, p.curriculumBlock || "", p.readingMarkdown || ""));
     renderDiagramDrawer();
     questions = (customQuestions || p.questions || []).slice(0, MAX_QUESTIONS);
     restartPlayer();
@@ -1020,9 +1019,7 @@
       const qs = Array.isArray(data.questions) ? data.questions.slice(0, MAX_QUESTIONS) : [];
       if (!qs.length) throw new Error("No quiz questions were returned.");
 
-      const readingMd = (data.readingMarkdown && String(data.readingMarkdown).trim().length > 220)
-        ? data.readingMarkdown
-        : buildDetailedReadingFallback({ grade, subject, weekNo: payload.weekNo, term: payload.term }, curriculumBlock);
+      const readingMd = buildExhaustiveReadingOutline({ grade, subject, weekNo: payload.weekNo, term: payload.term }, curriculumBlock, data.readingMarkdown || "");
 
       const pack = {
         id: `pack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
