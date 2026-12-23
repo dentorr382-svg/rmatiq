@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Reading & Interactive Quiz Player v7 (PDF BOW + Exhaustive Outline)</title>
+  <title>Reading & Interactive Quiz Player v8 (Always-Visible PDF BOW Upload + Exhaustive Outline)</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#1a73e8">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
@@ -308,7 +308,7 @@
 </head>
 <body>
 <div class="container">
-  <h1 class="app-title">Reading &amp; Interactive Quiz Player v7 (PDF BOW + Exhaustive Outline)</h1>
+  <h1 class="app-title">Reading &amp; Interactive Quiz Player v8 (Always-Visible PDF BOW Upload + Exhaustive Outline)</h1>
 
   <!-- Step 1: API Key -->
   <div class="api-box">
@@ -440,31 +440,32 @@
       </div>
     </div>
 
+    <div class="upload-strip" id="alwaysPdfBowStrip">
+      <span style="font-size:0.92rem;color:#1e3a8a;">
+        <span class="pdf-badge">PDF BOW</span>
+        <strong>Upload Exhaustive Reading / PDF BOW File</strong> (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, <code>.md</code>)
+      </span>
+      <label class="upload-btn-label">Upload PDF BOW File <input type="file" id="pdfBowDirectUpload" accept=".pdf,application/pdf,.docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)"></label>
+    </div>
+    <div id="bowFileStatus" style="font-size:0.86rem;color:#137333;font-weight:600;margin-bottom:8px;"></div>
+
     <div class="form-group">
       <label for="basisType">Curriculum Basis</label>
       <select id="basisType" onchange="toggleBasisSection()">
+        <option value="bow" selected>Uploaded Budget of Work / Reading PDF (PDF / DOCX / TXT / CSV / MD)</option>
         <option value="topic">Specific Topic / Outline</option>
-        <option value="pdf_bow">Upload PDF Budget of Work (PDF BOW)</option>
-        <option value="bow">Uploaded Budget of Work (PDF / DOCX / TXT / CSV / MD)</option>
         <option value="encode_bow">Encoded Standards &amp; Competency</option>
       </select>
     </div>
 
-    <div id="topicSection" class="form-group">
+    <div id="topicSection" class="form-group hidden">
       <label for="topicInput">Topic / Reading Focus</label>
       <textarea id="topicInput" placeholder="Describe the lesson topic, prerequisite concepts, examples, or formulas..."></textarea>
     </div>
 
-    <div id="bowSection" class="form-group hidden">
-      <div class="upload-strip">
-        <span style="font-size:0.9rem;color:#1e3a8a;">
-          <span class="pdf-badge">PDF BOW</span>
-          Select your <strong>PDF</strong> Budget of Work (or <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, <code>.md</code>)
-        </span>
-        <label class="upload-btn-label">Upload PDF / BOW File <input type="file" id="bowFileUpload" accept=".pdf,application/pdf,.docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)"></label>
-      </div>
-      <div id="bowFileStatus" style="font-size:0.85rem;color:#137333;font-weight:600;margin-bottom:6px;"></div>
-      <textarea id="bowUploadedText" placeholder="Extracted PDF / BOW text will appear here automatically..."></textarea>
+    <div id="bowSection" class="form-group">
+      <label for="bowUploadedText">Extracted PDF BOW / Exhaustive Reading Text</label>
+      <textarea id="bowUploadedText" placeholder="Click &quot;Upload PDF BOW File&quot; above to extract text automatically, or paste your reading/BOW text here..."></textarea>
     </div>
 
     <div id="encodeBowSection" class="hidden">
