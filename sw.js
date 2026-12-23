@@ -1,4 +1,4 @@
-const CACHE_NAME = "quiz-player-v3";
+const CACHE_NAME = "quiz-player-v4";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
