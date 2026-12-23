@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Reading & Interactive Quiz Player</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1a73e8">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.11.0/mammoth.browser.min.js" defer></script>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #202124;
+      --border: #dadce0;
+      --accent-bg: #e8f0fe;
+      --ok-bg: #e6f4ea;
+      --ok-fg: #137333;
+      --err-bg: #fce8e6;
+      --err-fg: #c5221f;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 18px;
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      padding: 26px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    h1.app-title {
+      margin: 0 0 18px 0;
+      color: var(--primary);
+      font-size: 1.65rem;
+      border-bottom: 2px solid var(--accent-bg);
+      padding-bottom: 10px;
+    }
+    .api-box, .section-box {
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .api-box {
+      background: #f0f4f9;
+      border-color: #c2d7fa;
+      border-left: 5px solid var(--primary);
+    }
+    .offline-box {
+      background: #f6fbf7;
+      border: 1px solid #cce3d2;
+      border-left: 5px solid var(--ok-fg);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .api-header, .player-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .api-link {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 5px 12px;
+      border-radius: 20px;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .api-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .api-locked-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--ok-bg);
+      border: 1px solid #ceead6;
+      color: var(--ok-fg);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.92rem; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .section-title { font-weight: 700; color: var(--primary); margin-bottom: 10px; font-size: 1.05rem; }
+    .offline-title { font-weight: 700; color: var(--ok-fg); margin-bottom: 10px; font-size: 1.05rem; }
+    .upload-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #eef4ff;
+      border: 1px dashed #93c5fd;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .upload-btn-label {
+      background: var(--primary);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0;
+    }
+    .quiz-config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .quiz-type-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quiz-type-card.active {
+      border-color: var(--primary);
+      background: #f4f8fe;
+    }
+    .quiz-type-top label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .quiz-type-count {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: #3c4043;
+    }
+    .quiz-type-count input[type="number"] {
+      width: 78px;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+    }
+    .total-bar {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      background: var(--accent-bg);
+      color: #174ea6;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .total-bar.over-limit {
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+    .ws-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .btn, .action-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      cursor: pointer;
+    }
+    .btn { width: 100%; padding: 14px; font-size: 1rem; }
+    .btn:disabled, .action-btn:disabled { background: #9aa0a6; cursor: not-allowed; }
+    .btn-secondary { background: #3c4043; }
+    .btn-ok { background: var(--ok-fg); }
+    .btn-danger { background: #fff; color: var(--err-fg); border: 1px solid #f6aea9; }
+    .hidden { display: none !important; }
+    .loader-box {
+      text-align: center;
+      padding: 20px;
+      margin-top: 16px;
+      background: var(--accent-bg);
+      color: var(--primary);
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 4px solid rgba(26,115,232,0.2);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-box {
+      background: var(--err-bg);
+      color: var(--err-fg);
+      border: 1px solid #f6aea9;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 16px;
+    }
+    .reading-drawer {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .feedback-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+    .feedback-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: #ceead6; }
+    .feedback-err { background: var(--err-bg); color: var(--err-fg); border-color: #f6aea9; }
+    .choice-label { display: flex; align-items: flex-start; gap: 8px; margin: 7px 0; font-weight: 500; cursor: pointer; }
+    .choice-label input { width: auto; margin-top: 3px; }
+    .matching-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .matching-col {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .matching-col-title { font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+    .letter-boxes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .letter-box {
+      width: 40px;
+      height: 44px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: 2px solid var(--primary);
+      border-radius: 6px;
+      padding: 0;
+      background: #fff;
+      color: var(--text);
+    }
+    .letter-box.hint-box {
+      background: var(--accent-bg);
+      border-color: #174ea6;
+      color: #174ea6;
+    }
+    .letter-box.space-box {
+      width: 18px;
+      border: none;
+      background: transparent;
+      pointer-events: none;
+    }
+    .type-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .pack-meta { font-size: 0.85rem; color: #475569; margin-top: 6px; }
+    .toolbar-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    @media (max-width: 680px) {
+      body { padding: 10px; }
+      .container { padding: 16px; }
+      .api-input-row { flex-direction: column; align-items: stretch; }
+      input, select, textarea { font-size: 16px; }
+      .letter-box { width: 34px; height: 40px; font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1 class="app-title">Reading &amp; Interactive Quiz Player (Online + Offline Bank)</h1>
+
+  <!-- Step 1: API Key -->
+  <div class="api-box">
+    <div class="api-header">
+      <strong>Step 1: Connect Your Access Key (For Online AI Generation)</strong>
+      <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer" class="api-link">
+        Get API Key ↗
+      </a>
+    </div>
+    <div id="apiEntryState">
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500;margin-bottom:8px;cursor:pointer;">
+        <input type="checkbox" id="rememberKeyCheckbox" checked style="width:auto;">
+        Save key on this device (uncheck on shared computers)
+      </label>
+      <div class="api-input-row">
+        <input type="password" id="apiKeyInput" placeholder="Paste Gemini API key..." autocomplete="off">
+        <button type="button" class="action-btn" onclick="handleHideAndConnect()">Hide &amp; Connect</button>
+      </div>
+    </div>
+    <div id="apiLockedState" class="api-locked-bar hidden">
+      <span id="lockedStatusText">Key connected &amp; hidden</span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="action-btn" onclick="handleUpgradeToSaved()">Save to Device</button>
+        <button type="button" class="btn-danger action-btn" onclick="handleRemoveKey()">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Stored Library & Remix Generator -->
+  <div class="offline-box">
+    <div class="offline-title">Offline Library: Re-Read Saved Lessons &amp; Generate Quizzes Offline</div>
+    <div class="grid-2">
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="savedPackSelect">Saved Offline Packs (IndexedDB)</label>
+        <select id="savedPackSelect" onchange="onSavedPackChange()"></select>
+        <div id="savedPackInfo" class="pack-meta">No packs stored yet. Generate one online or import a JSON pack.</div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Offline Quiz Remix Counts (Up to 50)</label>
+        <div class="grid-2" style="gap:8px;">
+          <label class="choice-label" style="margin:0;">T/F <input type="number" id="offline_tf" min="0" max="50" value="5" style="width:70px;padding:6px;"></label>
+          <label class="choice-label" style="margin:0;">Matching <input type="number" id="offline_matching" min="0" max="50" value="5" style="width:70px;padding:6px;"></label>
+          <label class="choice-label" style="margin:0;">MCQ <input type="number" id="offline_mcq" min="0" max="50" value="0" style="width:70px;padding:6px;"></label>
+          <label class="choice-label" style="margin:0;">Ident. <input type="number" id="offline_identification" min="0" max="50" value="0" style="width:70px;padding:6px;"></label>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar-row">
+      <button type="button" class="btn-ok action-btn" onclick="readSavedPackOffline()">Re-Read Lesson Offline</button>
+      <button type="button" class="action-btn" onclick="generateOfflineQuizFromPack()">Generate Offline Quiz (Remix)</button>
+      <button type="button" class="btn-secondary action-btn" onclick="exportSelectedPackJson()">Export JSON Pack</button>
+      <label class="upload-btn-label" style="display:inline-flex;align-items:center;padding:11px 16px;font-size:0.93rem;">
+        Import JSON Pack
+        <input type="file" id="importPackInput" accept=".json" style="display:none;" onchange="importPackJson(this)">
+      </label>
+      <button type="button" class="btn-danger action-btn" onclick="deleteSelectedPack()">Delete Pack</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Lesson & Quiz Settings -->
+  <div class="section-box">
+    <div class="section-title">Step 2: Lesson &amp; Questionnaire Setup (Online Generation)</div>
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="termSelect">Term</label>
+        <select id="termSelect">
+          <option value="1st Term">1st Term</option>
+          <option value="2nd Term">2nd Term</option>
+          <option value="3rd Term">3rd Term</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="languageSelect">Language</label>
+        <select id="languageSelect">
+          <option value="English" selected>English</option>
+          <option value="Filipino">Filipino</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="weekSelect">Week (1 to 12)</label>
+        <select id="weekSelect">
+          <option value="Week 1" selected>Week 1</option>
+          <option value="Week 2">Week 2</option>
+          <option value="Week 3">Week 3</option>
+          <option value="Week 4">Week 4</option>
+          <option value="Week 5">Week 5</option>
+          <option value="Week 6">Week 6</option>
+          <option value="Week 7">Week 7</option>
+          <option value="Week 8">Week 8</option>
+          <option value="Week 9">Week 9</option>
+          <option value="Week 10">Week 10</option>
+          <option value="Week 11">Week 11</option>
+          <option value="Week 12">Week 12</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="subjectSelect">Subject (K to 12)</label>
+        <select id="subjectSelect">
+          <option value="" disabled selected>-- Select Subject --</option>
+          <option value="Language / Literacy (Kinder)">Language / Literacy (Kinder)</option>
+          <option value="Numeracy (Kinder)">Numeracy (Kinder)</option>
+          <option value="Makabansa (Kinder)">Makabansa (Kinder)</option>
+          <option value="English">English</option>
+          <option value="Filipino">Filipino</option>
+          <option value="Mathematics">Mathematics</option>
+          <option value="Science">Science</option>
+          <option value="Makabansa">Makabansa</option>
+          <option value="GMRC / EsP">GMRC / EsP</option>
+          <option value="Araling Panlipunan (AP)">Araling Panlipunan (AP)</option>
+          <option value="MAPEH (Music, Arts, PE, Health)">MAPEH (Music, Arts, PE, Health)</option>
+          <option value="EPP / TLE">EPP / TLE</option>
+          <option value="Mother Tongue (MTB-MLE)">Mother Tongue (MTB-MLE)</option>
+          <option value="Reading and Literacy">Reading and Literacy</option>
+          <option value="General Mathematics">General Mathematics</option>
+          <option value="Statistics and Probability">Statistics and Probability</option>
+          <option value="Earth and Life Science">Earth and Life Science</option>
+          <option value="Physical Science">Physical Science</option>
+          <option value="Oral Communication">Oral Communication</option>
+          <option value="Reading and Writing Skills">Reading and Writing Skills</option>
+          <option value="21st Century Literature">21st Century Literature</option>
+          <option value="Understanding Culture, Society and Politics (UCSP)">Understanding Culture, Society and Politics (UCSP)</option>
+          <option value="Empowerment Technologies">Empowerment Technologies</option>
+          <option value="Practical Research">Practical Research</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="gradeSelect">Grade Level (K to 12)</label>
+        <select id="gradeSelect">
+          <option value="" disabled selected>-- Select Grade Level --</option>
+          <option value="Kindergarten">Kindergarten</option>
+          <option value="Grade 1">Grade 1</option>
+          <option value="Grade 2">Grade 2</option>
+          <option value="Grade 3">Grade 3</option>
+          <option value="Grade 4">Grade 4</option>
+          <option value="Grade 5">Grade 5</option>
+          <option value="Grade 6">Grade 6</option>
+          <option value="Grade 7">Grade 7</option>
+          <option value="Grade 8">Grade 8</option>
+          <option value="Grade 9">Grade 9</option>
+          <option value="Grade 10">Grade 10</option>
+          <option value="Grade 11">Grade 11</option>
+          <option value="Grade 12">Grade 12</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="basisType">Curriculum Basis</label>
+      <select id="basisType" onchange="toggleBasisSection()">
+        <option value="topic">Specific Topic / Outline</option>
+        <option value="bow">Uploaded Budget of Work (BOW)</option>
+        <option value="encode_bow">Encoded Standards &amp; Competency</option>
+      </select>
+    </div>
+
+    <div id="topicSection" class="form-group">
+      <label for="topicInput">Topic / Reading Focus</label>
+      <textarea id="topicInput" placeholder="Describe the lesson topic, key ideas, or concepts..."></textarea>
+    </div>
+
+    <div id="bowSection" class="form-group hidden">
+      <div class="upload-strip">
+        <span style="font-size:0.86rem;color:#1e3a8a;">Upload <code>.docx</code>, <code>.txt</code>, <code>.csv</code>, or <code>.md</code></span>
+        <label class="upload-btn-label">
+          Upload BOW
+          <input type="file" id="bowFileUpload" accept=".docx,.txt,.csv,.md" style="display:none;" onchange="handleBowUpload(this)">
+        </label>
+      </div>
+      <textarea id="bowUploadedText" placeholder="Extracted BOW content appears here..."></textarea>
+    </div>
+
+    <div id="encodeBowSection" class="hidden">
+      <div class="form-group">
+        <label for="contentStandard">Content Standard</label>
+        <input type="text" id="contentStandard">
+      </div>
+      <div class="form-group">
+        <label for="performanceStandard">Performance Standard</label>
+        <input type="text" id="performanceStandard">
+      </div>
+      <div class="form-group">
+        <label for="learningCompetency">Learning Competency</label>
+        <textarea id="learningCompetency"></textarea>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Quiz Types &amp; Item Counts (Total up to 50 questions)</label>
+      <div class="quiz-config-grid">
+        <div class="quiz-type-card active" id="card_tf">
+          <div class="quiz-type-top">
+            <label><input type="checkbox" class="q-type-cb" data-type="tf" checked onchange="syncQuizTotals()"> True or False (T or F)</label>
+          </div>
+          <div class="quiz-type-count">
+            <span>Items:</span>
+            <input type="number" id="count_tf" min="1" max="50" value="5" oninput="syncQuizTotals()">
+          </div>
+        </div>
+
+        <div class="quiz-type-card active" id="card_matching">
+          <div class="quiz-type-top">
+            <label><input type="checkbox" class="q-type-cb" data-type="matching" checked onchange="syncQuizTotals()"> Matching Type</label>
+          </div>
+          <div class="quiz-type-count">
+            <span>Items:</span>
+            <input type="number" id="count_matching" min="1" max="50" value="5" oninput="syncQuizTotals()">
+          </div>
+        </div>
+
+        <div class="quiz-type-card" id="card_mcq">
+          <div class="quiz-type-top">
+            <label><input type="checkbox" class="q-type-cb" data-type="mcq" onchange="syncQuizTotals()"> Multiple Choice</label>
+          </div>
+          <div class="quiz-type-count">
+            <span>Items:</span>
+            <input type="number" id="count_mcq" min="0" max="50" value="0" oninput="syncQuizTotals()">
+          </div>
+        </div>
+
+        <div class="quiz-type-card" id="card_identification">
+          <div class="quiz-type-top">
+            <label><input type="checkbox" class="q-type-cb" data-type="identification" onchange="syncQuizTotals()"> Identification (Letter Boxes + Hints)</label>
+          </div>
+          <div class="quiz-type-count">
+            <span>Items:</span>
+            <input type="number" id="count_identification" min="0" max="50" value="0" oninput="syncQuizTotals()">
+          </div>
+        </div>
+      </div>
+
+      <div id="quizTotalBar" class="total-bar">
+        <span id="totalItemsText">Selected Total: 10 / 50 questions</span>
+        <span id="totalBreakdownText">T/F: 5 • Matching: 5 • MCQ: 0 • Identification: 0</span>
+      </div>
+    </div>
+
+    <button type="button" id="generateBtn" class="btn" onclick="startQuizGeneration()">
+      Generate Reading, Save Offline &amp; Start Quiz
+    </button>
+  </div>
+
+  <div id="loaderBox" class="loader-box hidden">
+    <div class="spinner"></div>
+    <div id="loaderText">Generating reading material and questions...</div>
+  </div>
+
+  <div id="errorBox" class="error-box hidden"></div>
+
+  <!-- Step 3: Interactive Q&A Player -->
+  <div id="playerContainer" class="section-box hidden">
+    <div class="player-top">
+      <strong id="progressLabel" style="color:var(--primary);font-size:1.05rem;">Question 1 of 10</strong>
+      <strong id="liveScoreLabel" style="color:var(--ok-fg);font-size:1.05rem;">Score: 0 / 10</strong>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <button type="button" class="btn-secondary action-btn" onclick="toggleReadingDrawer()">
+        Toggle Source Reading Material
+      </button>
+    </div>
+    <div id="readingDrawer" class="reading-drawer hidden"></div>
+
+    <div id="questionCard" class="ws-card" style="padding:16px;"></div>
+    <div id="feedbackBox" class="feedback-box hidden"></div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <button type="button" id="submitAnsBtn" class="btn-ok action-btn" onclick="submitAnswer()">
+        Submit &amp; Check Answer
+      </button>
+      <button type="button" id="nextQBtn" class="action-btn hidden" onclick="nextQuestion()">
+        Next Question
+      </button>
+      <button type="button" id="retryBtn" class="btn-secondary action-btn hidden" onclick="restartPlayer()">
+        Retake Quiz
+      </button>
+    </div>
+  </div>
+
+  <!-- Final Score Summary -->
+  <div id="summaryContainer" class="section-box hidden">
+    <h2 style="margin-top:0;color:var(--primary);">Final Score &amp; Corrections</h2>
+    <div id="finalScoreText" style="font-size:1.45rem;font-weight:800;margin-bottom:12px;"></div>
+    <div id="reviewList"></div>
+    <button type="button" class="btn" style="margin-top:14px;" onclick="restartPlayer()">
+      Retake This Questionnaire
+    </button>
+  </div>
+</div>
+
+<script>
+  const APPS_SCRIPT_EXEC_URL = "YOUR_APPS_SCRIPT_WEB_APP_EXEC_URL";
+  const KEY_STORAGE = "teacher_gemini_api_key";
+  const MAX_QUESTIONS = 50;
+  const DB_NAME = "quiz_player_offline_db";
+  const STORE_NAME = "packs";
+
+  let memoryKey = "";
+  let questions = [];
+  let qIndex = 0;
+  let score = 0;
+  let answered = false;
+  let historyLog = [];
+  let savedPacksCache = [];
+
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function openPacksDb() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) {
+        reject(new Error("IndexedDB not supported on this device."));
+        return;
+      }
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (ev) => {
+        const db = ev.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("IndexedDB open failed."));
+    });
+  }
+
+  async function savePackToDb(pack) {
+    const db = await openPacksDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(pack);
+      tx.oncomplete = () => resolve(pack);
+      tx.onerror = () => reject(tx.error || new Error("Failed to save pack."));
+    });
+  }
+
+  async function listPacksFromDb() {
+    const db = await openPacksDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => {
+        const rows = Array.isArray(req.result) ? req.result : [];
+        rows.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+        resolve(rows);
+      };
+      req.onerror = () => reject(req.error || new Error("Failed to read packs."));
+    });
+  }
+
+  async function deletePackFromDb(id) {
+    const db = await openPacksDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("Failed to delete pack."));
+    });
+  }
+
+  async function refreshSavedPacksUI(selectId) {
+    try {
+      savedPacksCache = await listPacksFromDb();
+    } catch (_) {
+      savedPacksCache = [];
+    }
+    const sel = document.getElementById("savedPackSelect");
+    if (!savedPacksCache.length) {
+      sel.innerHTML = `<option value="">-- No saved packs yet --</option>`;
+      document.getElementById("savedPackInfo").textContent =
+        "No packs stored yet. Generate one online or import a JSON pack.";
+      return;
+    }
+    sel.innerHTML = savedPacksCache.map(p => {
+      const label = `${p.grade || ""} • ${p.subject || ""} • ${p.weekNo || ""} (${(p.questions || []).length} items)`;
+      return `<option value="${escapeHtml(p.id)}">${escapeHtml(label)}</option>`;
+    }).join("");
+    if (selectId && savedPacksCache.some(p => p.id === selectId)) {
+      sel.value = selectId;
+    }
+    onSavedPackChange();
+  }
+
+  function getSelectedPack() {
+    const id = document.getElementById("savedPackSelect").value;
+    return savedPacksCache.find(p => p.id === id) || null;
+  }
+
+  function onSavedPackChange() {
+    const p = getSelectedPack();
+    const info = document.getElementById("savedPackInfo");
+    if (!p) {
+      info.textContent = "No pack selected.";
+      return;
+    }
+    const counts = { tf: 0, matching: 0, mcq: 0, identification: 0 };
+    (p.questions || []).forEach(q => {
+      const t = String(q.type || "mcq").toLowerCase();
+      if (counts[t] !== undefined) counts[t]++;
+    });
+    const dt = p.savedAt ? new Date(p.savedAt).toLocaleString() : "";
+    info.textContent =
+      `Saved ${dt} • Pool: T/F ${counts.tf}, Matching ${counts.matching}, MCQ ${counts.mcq}, Ident. ${counts.identification}`;
+  }
+
+  function renderReadingMarkdown(md) {
+    const html = window.marked ? marked.parse(md || "") : escapeHtml(md || "");
+    const drawer = document.getElementById("readingDrawer");
+    drawer.innerHTML = html || "<p>No reading material in this pack.</p>";
+    drawer.classList.remove("hidden");
+  }
+
+  function readSavedPackOffline() {
+    const p = getSelectedPack();
+    if (!p) { alert("Select a saved pack first."); return; }
+    renderReadingMarkdown(p.readingMarkdown || "");
+    questions = Array.isArray(p.questions) ? p.questions.slice(0, MAX_QUESTIONS) : [];
+    if (!questions.length) { alert("This pack has no questions."); return; }
+    restartPlayer();
+  }
+
+  function generateOfflineQuizFromPack() {
+    const p = getSelectedPack();
+    if (!p) { alert("Select a saved pack first."); return; }
+    const pool = Array.isArray(p.questions) ? p.questions : [];
+    if (!pool.length) { alert("This pack has no questions."); return; }
+
+    const reqCounts = {
+      tf: Math.max(0, parseInt(document.getElementById("offline_tf").value, 10) || 0),
+      matching: Math.max(0, parseInt(document.getElementById("offline_matching").value, 10) || 0),
+      mcq: Math.max(0, parseInt(document.getElementById("offline_mcq").value, 10) || 0),
+      identification: Math.max(0, parseInt(document.getElementById("offline_identification").value, 10) || 0)
+    };
+    const requestedTotal = reqCounts.tf + reqCounts.matching + reqCounts.mcq + reqCounts.identification;
+    if (requestedTotal < 1) { alert("Enter at least 1 item for offline remix."); return; }
+    if (requestedTotal > MAX_QUESTIONS) { alert("Offline quiz cannot exceed 50 questions."); return; }
+
+    const byType = { tf: [], matching: [], mcq: [], identification: [] };
+    pool.forEach(q => {
+      const t = String(q.type || "mcq").toLowerCase();
+      if (byType[t]) byType[t].push(q);
+      else byType.mcq.push(q);
+    });
+
+    const picked = [];
+    ["tf", "matching", "mcq", "identification"].forEach(type => {
+      const need = reqCounts[type];
+      if (!need) return;
+      const bucket = shuffleArray(byType[type]);
+      for (let i = 0; i < need && bucket.length; i++) {
+        const base = JSON.parse(JSON.stringify(bucket[i % bucket.length]));
+        if (type === "mcq" && Array.isArray(base.options) && base.options.length > 1) {
+          const correctText = base.options[Number(base.answerIndex) || 0];
+          const shuffledOpts = shuffleArray(base.options);
+          base.options = shuffledOpts;
+          base.answerIndex = Math.max(0, shuffledOpts.indexOf(correctText));
+        }
+        if (type === "identification") {
+          base.hintIndices = computeRandomizedHints(base.answerText || "");
+        }
+        picked.push(base);
+      }
+    });
+
+    if (!picked.length) {
+      alert("No matching question types found in the selected pack.");
+      return;
+    }
+
+    renderReadingMarkdown(p.readingMarkdown || "");
+    questions = shuffleArray(picked).slice(0, MAX_QUESTIONS);
+    restartPlayer();
+  }
+
+  function computeRandomizedHints(answerText) {
+    const chars = [...String(answerText || "")];
+    const letterIdx = [];
+    chars.forEach((ch, i) => { if (ch !== " ") letterIdx.push(i); });
+    if (letterIdx.length <= 2) return letterIdx.slice(0, 1);
+    const hints = [letterIdx[0]];
+    const middle = shuffleArray(letterIdx.slice(1));
+    const extra = Math.max(1, Math.floor(letterIdx.length * 0.25));
+    for (let i = 0; i < extra && i < middle.length; i++) hints.push(middle[i]);
+    return hints;
+  }
+
+  function exportSelectedPackJson() {
+    const p = getSelectedPack();
+    if (!p) { alert("Select a saved pack first."); return; }
+    const blob = new Blob([JSON.stringify(p, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeName = `${p.grade || "pack"}-${p.subject || "quiz"}-${p.weekNo || ""}`
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    a.href = url;
+    a.download = `${safeName || "offline-quiz-pack"}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importPackJson(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const pack = {
+        id: parsed.id || `pack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        grade: parsed.grade || "K-12",
+        subject: parsed.subject || "Subject",
+        term: parsed.term || "",
+        weekNo: parsed.weekNo || "",
+        language: parsed.language || "English",
+        readingMarkdown: parsed.readingMarkdown || "",
+        questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, MAX_QUESTIONS) : [],
+        savedAt: Date.now()
+      };
+      await savePackToDb(pack);
+      await refreshSavedPacksUI(pack.id);
+      alert("Imported pack into Offline Library.");
+    } catch (err) {
+      alert("Import failed: " + (err.message || String(err)));
+    } finally {
+      input.value = "";
+    }
+  }
+
+  async function deleteSelectedPack() {
+    const p = getSelectedPack();
+    if (!p) { alert("Select a pack to delete."); return; }
+    await deletePackFromDb(p.id);
+    await refreshSavedPacksUI();
+  }
+
+  function getApiKey() {
+    return memoryKey || localStorage.getItem(KEY_STORAGE) || sessionStorage.getItem(KEY_STORAGE) || "";
+  }
+
+  function showLockedUI(saved) {
+    document.getElementById("apiEntryState").classList.add("hidden");
+    document.getElementById("apiLockedState").classList.remove("hidden");
+    document.getElementById("lockedStatusText").textContent = saved
+      ? "Key saved on device (hidden)"
+      : "Key connected for this session (hidden)";
+  }
+
+  function handleHideAndConnect() {
+    const inp = document.getElementById("apiKeyInput");
+    const key = inp.value.trim();
+    if (!key) { alert("Paste your API key first."); return; }
+    memoryKey = key;
+    const remember = document.getElementById("rememberKeyCheckbox").checked;
+    if (remember) {
+      localStorage.setItem(KEY_STORAGE, key);
+      sessionStorage.removeItem(KEY_STORAGE);
+    } else {
+      sessionStorage.setItem(KEY_STORAGE, key);
+      localStorage.removeItem(KEY_STORAGE);
+    }
+    inp.value = "";
+    showLockedUI(remember);
+  }
+
+  function handleUpgradeToSaved() {
+    const k = getApiKey();
+    if (!k) return;
+    localStorage.setItem(KEY_STORAGE, k);
+    sessionStorage.removeItem(KEY_STORAGE);
+    showLockedUI(true);
+  }
+
+  function handleRemoveKey() {
+    memoryKey = "";
+    localStorage.removeItem(KEY_STORAGE);
+    sessionStorage.removeItem(KEY_STORAGE);
+    document.getElementById("apiLockedState").classList.add("hidden");
+    document.getElementById("apiEntryState").classList.remove("hidden");
+  }
+
+  function toggleBasisSection() {
+    const v = document.getElementById("basisType").value;
+    document.getElementById("topicSection").classList.toggle("hidden", v !== "topic");
+    document.getElementById("bowSection").classList.toggle("hidden", v !== "bow");
+    document.getElementById("encodeBowSection").classList.toggle("hidden", v !== "encode_bow");
+  }
+
+  function toggleReadingDrawer() {
+    document.getElementById("readingDrawer").classList.toggle("hidden");
+  }
+
+  async function handleBowUpload(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const box = document.getElementById("bowUploadedText");
+    if (/\.docx$/i.test(file.name) && window.mammoth) {
+      const buf = await file.arrayBuffer();
+      const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      box.value = (res.value || "").trim();
+    } else {
+      box.value = (await file.text()).trim();
+    }
+    input.value = "";
+  }
+
+  function getQuizTypeConfigs() {
+    const types = ["tf", "matching", "mcq", "identification"];
+    return types.map(type => {
+      const cb = document.querySelector(`.q-type-cb[data-type="${type}"]`);
+      const inp = document.getElementById(`count_${type}`);
+      const checked = Boolean(cb && cb.checked);
+      let count = Math.max(0, Math.min(MAX_QUESTIONS, parseInt(inp ? inp.value : "0", 10) || 0));
+      if (checked && count === 0) count = 1;
+      if (!checked) count = 0;
+      return { type, checked, count };
+    });
+  }
+
+  function syncQuizTotals() {
+    const configs = getQuizTypeConfigs();
+    let total = 0;
+    configs.forEach(cfg => {
+      const card = document.getElementById(`card_${cfg.type}`);
+      const inp = document.getElementById(`count_${cfg.type}`);
+      if (card) card.classList.toggle("active", cfg.checked);
+      if (inp) {
+        inp.disabled = !cfg.checked;
+        if (cfg.checked && (parseInt(inp.value, 10) || 0) < 1) inp.value = String(cfg.count);
+        if (!cfg.checked) inp.value = "0";
+      }
+      total += cfg.count;
+    });
+
+    const bar = document.getElementById("quizTotalBar");
+    const over = total > MAX_QUESTIONS;
+    bar.classList.toggle("over-limit", over);
+    document.getElementById("totalItemsText").textContent =
+      `Selected Total: ${total} / ${MAX_QUESTIONS} questions` + (over ? " (Exceeds 50 limit!)" : "");
+    const map = Object.fromEntries(configs.map(c => [c.type, c.count]));
+    document.getElementById("totalBreakdownText").textContent =
+      `T/F: ${map.tf} • Matching: ${map.matching} • MCQ: ${map.mcq} • Identification: ${map.identification}`;
+  }
+
+  function getCurriculumBlock() {
+    const basis = document.getElementById("basisType").value;
+    if (basis === "bow") return "BOW:\n" + document.getElementById("bowUploadedText").value.trim();
+    if (basis === "encode_bow") {
+      return [
+        "Content Standard: " + document.getElementById("contentStandard").value.trim(),
+        "Performance Standard: " + document.getElementById("performanceStandard").value.trim(),
+        "Learning Competency: " + document.getElementById("learningCompetency").value.trim()
+      ].join("\n");
+    }
+    return "Topic:\n" + document.getElementById("topicInput").value.trim();
+  }
+
+  async function startQuizGeneration() {
+    const pendingKey = document.getElementById("apiKeyInput").value.trim();
+    if (pendingKey) handleHideAndConnect();
+
+    const apiKey = getApiKey();
+    const subject = document.getElementById("subjectSelect").value;
+    const grade = document.getElementById("gradeSelect").value;
+    const curriculumBlock = getCurriculumBlock();
+    const configs = getQuizTypeConfigs().filter(c => c.checked && c.count > 0);
+    const totalQuestions = configs.reduce((sum, c) => sum + c.count, 0);
+
+    if (!subject || !grade) {
+      alert("Please select both a Subject and a Grade Level (K to 12).");
+      return;
+    }
+    if (!curriculumBlock.replace(/^(Topic|BOW):\s*/i, "").trim()) {
+      alert("Please provide the Curriculum Basis details.");
+      return;
+    }
+    if (!configs.length || totalQuestions < 1) {
+      alert("Select at least one quiz type with 1 or more items.");
+      return;
+    }
+    if (totalQuestions > MAX_QUESTIONS) {
+      alert("Total questions cannot exceed 50.");
+      return;
+    }
+    if (!APPS_SCRIPT_EXEC_URL || APPS_SCRIPT_EXEC_URL.indexOf("YOUR_APPS_SCRIPT") === 0) {
+      alert("Set APPS_SCRIPT_EXEC_URL in index.html to your deployed Google Apps Script /exec URL.");
+      return;
+    }
+
+    const payload = {
+      action: "generateReadingAndQuiz",
+      apiKey,
+      term: document.getElementById("termSelect").value,
+      language: document.getElementById("languageSelect").value,
+      weekNo: document.getElementById("weekSelect").value,
+      subject,
+      grade,
+      curriculumBlock,
+      questionCount: totalQuestions,
+      quizBreakdown: configs.map(c => ({ type: c.type, count: c.count }))
+    };
+
+    const btn = document.getElementById("generateBtn");
+    const loader = document.getElementById("loaderBox");
+    const errBox = document.getElementById("errorBox");
+    btn.disabled = true;
+    errBox.classList.add("hidden");
+    document.getElementById("playerContainer").classList.add("hidden");
+    document.getElementById("summaryContainer").classList.add("hidden");
+    loader.classList.remove("hidden");
+
+    try {
+      const resp = await fetch(APPS_SCRIPT_EXEC_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.status === "error") {
+        throw new Error(data.message || "Generation failed.");
+      }
+
+      questions = Array.isArray(data.questions) ? data.questions.slice(0, MAX_QUESTIONS) : [];
+      if (!questions.length) throw new Error("No quiz questions were returned.");
+
+      const pack = {
+        id: `pack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        grade,
+        subject,
+        term: payload.term,
+        weekNo: payload.weekNo,
+        language: payload.language,
+        readingMarkdown: data.readingMarkdown || "",
+        questions,
+        savedAt: Date.now()
+      };
+      try {
+        await savePackToDb(pack);
+        await refreshSavedPacksUI(pack.id);
+      } catch (_) {}
+
+      renderReadingMarkdown(data.readingMarkdown || "");
+      document.getElementById("readingDrawer").classList.add("hidden");
+      restartPlayer();
+    } catch (err) {
+      errBox.textContent = "Error: " + (err.message || String(err));
+      errBox.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      loader.classList.add("hidden");
+    }
+  }
+
+  function restartPlayer() {
+    qIndex = 0;
+    score = 0;
+    historyLog = [];
+    document.getElementById("summaryContainer").classList.add("hidden");
+    document.getElementById("playerContainer").classList.remove("hidden");
+    renderQuestion();
+  }
+
+  function typeLabel(type) {
+    if (type === "tf") return "True or False (T / F)";
+    if (type === "matching") return "Matching Type";
+    if (type === "identification") return "Identification (Letter Boxes)";
+    return "Multiple Choice";
+  }
+
+  function buildLetterBoxesHtml(answerText, hintIndices) {
+    const clean = String(answerText || "").trim();
+    const hints = new Set(Array.isArray(hintIndices) ? hintIndices.map(Number) : []);
+    const chars = [...clean];
+    const html = chars.map((ch, idx) => {
+      if (ch === " ") {
+        return `<span class="letter-box space-box" aria-hidden="true"></span>`;
+      }
+      const isHint = hints.has(idx);
+      const val = isHint ? ch.toUpperCase() : "";
+      const cls = isHint ? "letter-box hint-box" : "letter-box";
+      const ro = isHint ? "readonly" : "";
+      return `<input type="text" class="${cls}" data-box-index="${idx}" maxlength="1" value="${escapeHtml(val)}" ${ro} oninput="handleBoxInput(this)" onkeydown="handleBoxKeydown(this, event)">`;
+    }).join("");
+    return `<div class="letter-boxes" id="identBoxes">${html}</div>`;
+  }
+
+  function handleBoxInput(el) {
+    el.value = el.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (!el.value) return;
+    const boxes = [...document.querySelectorAll("#identBoxes input:not([readonly])")];
+    const idx = boxes.indexOf(el);
+    if (idx !== -1 && idx < boxes.length - 1) {
+      boxes[idx + 1].focus();
+    }
+  }
+
+  function handleBoxKeydown(el, ev) {
+    if (ev.key === "Backspace" && !el.value) {
+      const boxes = [...document.querySelectorAll("#identBoxes input:not([readonly])")];
+      const idx = boxes.indexOf(el);
+      if (idx > 0) boxes[idx - 1].focus();
+    }
+  }
+
+  function renderQuestion() {
+    const q = questions[qIndex];
+    const type = String(q.type || "mcq").toLowerCase();
+    answered = false;
+
+    document.getElementById("progressLabel").textContent = `Question ${qIndex + 1} of ${questions.length}`;
+    document.getElementById("liveScoreLabel").textContent = `Score: ${score} / ${questions.length}`;
+    document.getElementById("feedbackBox").classList.add("hidden");
+    document.getElementById("submitAnsBtn").classList.remove("hidden");
+    document.getElementById("nextQBtn").classList.add("hidden");
+    document.getElementById("retryBtn").classList.add("hidden");
+
+    let controls = "";
+
+    if (type === "tf") {
+      controls = ["T", "F"].map(v => {
+        const label = v === "T" ? "T — True" : "F — False";
+        return `<label class="choice-label"><input type="radio" name="ansOpt" value="${v}"> ${label}</label>`;
+      }).join("");
+    } else if (type === "matching") {
+      const pool = Array.isArray(q.matchChoices) && q.matchChoices.length
+        ? q.matchChoices
+        : ["A", "B", "C", "D", "E"];
+      const colA = Array.isArray(q.columnA) ? q.columnA : [];
+      const colB = Array.isArray(q.columnB) ? q.columnB : [];
+      let poolHtml = "";
+      if (colA.length || colB.length) {
+        poolHtml = `<div class="matching-grid">
+          <div class="matching-col"><div class="matching-col-title">Column A</div>${colA.map(x => `<div>${escapeHtml(x)}</div>`).join("")}</div>
+          <div class="matching-col"><div class="matching-col-title">Column B</div>${colB.map(x => `<div>${escapeHtml(x)}</div>`).join("")}</div>
+        </div>`;
+      }
+      const radios = pool.map(choice => {
+        const letter = String(choice).trim().charAt(0).toUpperCase() || choice;
+        return `<label class="choice-label"><input type="radio" name="ansOpt" value="${escapeHtml(letter)}"> ${escapeHtml(choice)}</label>`;
+      }).join("");
+      controls = poolHtml + `<div style="margin-top:8px;">${radios}</div>`;
+    } else if (type === "identification") {
+      const expected = String(q.answerText || "").trim();
+      const hintIndices = Array.isArray(q.hintIndices) && q.hintIndices.length
+        ? q.hintIndices
+        : computeDefaultHints(expected);
+      controls = `<div style="font-size:0.86rem;color:#475569;">Fill in the boxes with the correct letters (shaded boxes are hints):</div>` +
+        buildLetterBoxesHtml(expected, hintIndices);
+    } else {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      controls = opts.map((opt, i) =>
+        `<label class="choice-label"><input type="radio" name="ansOpt" value="${i}"> ${escapeHtml(opt)}</label>`
+      ).join("");
+    }
+
+    document.getElementById("questionCard").innerHTML =
+      `<div class="type-pill">${escapeHtml(typeLabel(type))}</div>` +
+      `<div style="font-weight:700;font-size:1.06rem;margin-bottom:8px;">${qIndex + 1}. ${escapeHtml(q.question)}</div>${controls}`;
+  }
+
+  function computeDefaultHints(answerText) {
+    const chars = [...String(answerText || "")];
+    const hints = [];
+    chars.forEach((ch, idx) => {
+      if (ch !== " " && (idx === 0 || (chars.length >= 6 && idx === chars.length - 1))) {
+        hints.push(idx);
+      }
+    });
+    return hints;
+  }
+
+  function submitAnswer() {
+    if (answered) return;
+    const q = questions[qIndex];
+    const type = String(q.type || "mcq").toLowerCase();
+    let isCorrect = false;
+    let userAns = "";
+    let correctAns = "";
+
+    if (type === "tf") {
+      const checked = document.querySelector('input[name="ansOpt"]:checked');
+      if (!checked) { alert("Choose T or F."); return; }
+      const rawExpected = String(q.answerText || "T").trim().toUpperCase();
+      correctAns = rawExpected.startsWith("F") ? "F" : "T";
+      userAns = checked.value.toUpperCase();
+      isCorrect = userAns === correctAns;
+    } else if (type === "matching") {
+      const checked = document.querySelector('input[name="ansOpt"]:checked');
+      if (!checked) { alert("Select a matching letter."); return; }
+      userAns = checked.value.toUpperCase();
+      correctAns = String(q.answerText || "").trim().charAt(0).toUpperCase();
+      isCorrect = userAns === correctAns;
+    } else if (type === "identification") {
+      const expected = String(q.answerText || "").trim().toUpperCase();
+      const boxes = [...document.querySelectorAll("#identBoxes .letter-box:not(.space-box)")];
+      const built = boxes.map(b => (b.value || " ").toUpperCase()).join("").trim();
+      if (!built) { alert("Fill in the letter boxes first."); return; }
+      userAns = built;
+      correctAns = expected;
+      isCorrect = built.replace(/\s+/g, "") === expected.replace(/\s+/g, "");
+    } else {
+      const checked = document.querySelector('input[name="ansOpt"]:checked');
+      if (!checked) { alert("Pick an answer first."); return; }
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const picked = Number(checked.value);
+      const ans = Number(q.answerIndex);
+      isCorrect = picked === ans;
+      userAns = opts[picked] || "";
+      correctAns = opts[ans] || "";
+    }
+
+    if (isCorrect) score++;
+    answered = true;
+    historyLog.push({
+      num: qIndex + 1,
+      type: typeLabel(type),
+      question: q.question,
+      userAns,
+      correctAns,
+      isCorrect,
+      explanation: q.explanation || ""
+    });
+
+    document.getElementById("liveScoreLabel").textContent = `Score: ${score} / ${questions.length}`;
+    const fb = document.getElementById("feedbackBox");
+    fb.className = "feedback-box " + (isCorrect ? "feedback-ok" : "feedback-err");
+    fb.innerHTML =
+      `<strong>${isCorrect ? "Correct!" : "Incorrect — Answer: " + escapeHtml(correctAns)}</strong>` +
+      (q.explanation ? `<div style="margin-top:4px;">${escapeHtml(q.explanation)}</div>` : "");
+
+    document.getElementById("submitAnsBtn").classList.add("hidden");
+    if (qIndex < questions.length - 1) {
+      document.getElementById("nextQBtn").classList.remove("hidden");
+    } else {
+      document.getElementById("retryBtn").classList.remove("hidden");
+      showFinalSummary();
+    }
+  }
+
+  function nextQuestion() {
+    if (qIndex < questions.length - 1) {
+      qIndex++;
+      renderQuestion();
+    }
+  }
+
+  function showFinalSummary() {
+    const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
+    document.getElementById("finalScoreText").textContent = `Score: ${score} / ${questions.length} (${pct}%)`;
+    document.getElementById("reviewList").innerHTML = historyLog.map(item =>
+      `<div class="ws-card" style="margin-bottom:8px;">
+        <div class="type-pill">${escapeHtml(item.type)}</div>
+        <div><strong>${item.num}.</strong> ${escapeHtml(item.question)}</div>
+        <div>Your answer: <strong>${escapeHtml(item.userAns)}</strong> ${
+          item.isCorrect
+            ? '<span style="color:var(--ok-fg);font-weight:700;">✓</span>'
+            : `<span style="color:var(--err-fg);font-weight:700;">✗ (Correct: ${escapeHtml(item.correctAns)})</span>`
+        }</div>
+        ${item.explanation ? `<div style="font-size:0.88rem;color:#475569;">${escapeHtml(item.explanation)}</div>` : ""}
+      </div>`
+    ).join("");
+    document.getElementById("summaryContainer").classList.remove("hidden");
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    syncQuizTotals();
+    refreshSavedPacksUI();
+    if (localStorage.getItem(KEY_STORAGE)) { memoryKey = localStorage.getItem(KEY_STORAGE); showLockedUI(true); }
+    else if (sessionStorage.getItem(KEY_STORAGE)) { memoryKey = sessionStorage.getItem(KEY_STORAGE); showLockedUI(false); }
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+</script>
+</body>
+</html>
